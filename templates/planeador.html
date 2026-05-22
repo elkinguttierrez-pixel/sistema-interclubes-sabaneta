@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planeador de Eventos - Interclubes Sabaneta</title>
+  <meta name="description" content="Herramienta para diseñar y planear eventos deportivos e inclusivos con formato estructurado." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/planeador.css') }}" />
+  <style>
+    /* Mini barra de retorno al proyecto principal */
+    .back-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(13,15,26,0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(110,120,255,0.2);
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      z-index: 9998;
+      font-family: 'Outfit', sans-serif;
+    }
+    .back-bar a {
+      color: #9ba3c8;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.07);
+      transition: all 0.2s ease;
+    }
+    .back-bar a:hover {
+      color: #fff;
+      border-color: rgba(110,120,255,0.5);
+      background: rgba(110,120,255,0.1);
+    }
+    .back-bar .back-label {
+      color: #5a6380;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    /* Asegurar que el contenido no quede tapado por la barra inferior */
+    body { padding-bottom: 52px; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-glow"></div>
+    <div class="header-content">
+      <div class="logo-area">
+        <div class="logo-icon">🥋</div>
+        <div>
+          <h1 class="app-title">Planeador de Eventos</h1>
+          <p class="app-subtitle">Formato de Diseño de Evento Inclusivo</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-nuevo" class="btn btn-ghost" onclick="nuevoEvento()">+ Nuevo</button>
+        <button id="btn-imprimir" class="btn btn-primary" onclick="imprimirFormato()">🖨️ Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <main class="main-layout">
+
+    <!-- SIDEBAR: lista de eventos guardados -->
+    <aside class="sidebar">
+      <h2 class="sidebar-title">📁 Mis Eventos</h2>
+      <div id="lista-eventos" class="event-list">
+        <p class="empty-msg" id="empty-msg">Aún no hay eventos guardados.</p>
+      </div>
+      <button class="btn btn-outline full-width mt-16" onclick="exportarJSON()">⬇️ Exportar datos</button>
+      <label class="btn btn-outline full-width mt-8" style="cursor:pointer;">
+        ⬆️ Importar datos
+        <input type="file" accept=".json" id="input-importar" onchange="importarJSON(event)" style="display:none" />
+      </label>
+    </aside>
+
+    <!-- FORM AREA -->
+    <section class="form-area">
+      <form id="form-evento" onsubmit="guardarEvento(event)">
+
+        <!-- SECCIÓN 1: Información General -->
+        <div class="card" id="seccion-1">
+          <div class="card-header">
+            <span class="section-number">1</span>
+            <h2 class="section-title">Información General</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="nombre-evento">Nombre del evento <span class="req">*</span></label>
+                <input type="text" id="nombre-evento" placeholder="Ej: Campamento de Entrenamiento de Katas" required />
+              </div>
+              <div class="form-group">
+                <label for="municipio">Municipio <span class="req">*</span></label>
+                <input type="text" id="municipio" placeholder="Ej: Sabaneta" required />
+              </div>
+              <div class="form-group">
+                <label for="responsable">Responsable(s) <span class="req">*</span></label>
+                <input type="text" id="responsable" placeholder="Ej: Elkin Gutiérrez" required />
+              </div>
+              <div class="form-group">
+                <label for="fecha">Fecha <span class="req">*</span></label>
+                <input type="date" id="fecha" required />
+              </div>
+              <div class="form-group">
+                <label for="lugar">Lugar</label>
+                <input type="text" id="lugar" placeholder="Ej: Dojo Heikigani" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 2: Objetivo -->
+        <div class="card" id="seccion-2">
+          <div class="card-header">
+            <span class="section-number">2</span>
+            <h2 class="section-title">Objetivo del Evento</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-group full">
+              <label for="objetivo">Describe el objetivo principal</label>
+              <textarea id="objetivo" rows="3" placeholder="Ej: Practicar las katas de judo como forma de actividad física..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 3: Población -->
+        <div class="card" id="seccion-3">
+          <div class="card-header">
+            <span class="section-number">3</span>
+            <h2 class="section-title">Población Participante</h2>
+          </div>
+          <div class="card-body">
+            <div class="edad-detector">
+              <div class="edad-input-wrap">
+                <label for="edad-participante">🎂 Edad del participante</label>
+                <div class="edad-row">
+                  <input type="number" id="edad-participante" min="4" max="99" placeholder="Ej: 14"
+                         oninput="detectarCategoriaPorEdad(this.value)" />
+                  <span class="edad-hint">años</span>
+                </div>
+              </div>
+              <div id="categoria-detectada" class="categoria-badge hidden">
+                <span id="cat-emoji"></span>
+                <span id="cat-nombre"></span>
+                <span id="cat-rango"></span>
+              </div>
+            </div>
+
+            <div class="cat-tabla-wrap">
+              <button type="button" class="btn btn-ghost btn-xs" onclick="toggleTabla()">📋 Ver tabla de categorías por edad</button>
+              <div id="cat-tabla" class="cat-tabla hidden">
+                <table>
+                  <thead><tr><th>Categoría</th><th>Rango de edad</th><th>Símbolo</th></tr></thead>
+                  <tbody>
+                    <tr><td>👶 Pre-infantil</td><td>4 – 7 años</td><td>PI</td></tr>
+                    <tr><td>🧒 Infantil A</td><td>8 – 9 años</td><td>IA</td></tr>
+                    <tr><td>🧒 Infantil B</td><td>10 – 11 años</td><td>IB</td></tr>
+                    <tr><td>🧒 Infantil C</td><td>12 – 13 años</td><td>IC</td></tr>
+                    <tr><td>🧑 Cadete</td><td>14 – 15 años</td><td>CA</td></tr>
+                    <tr><td>🧑 Juvenil</td><td>16 – 17 años</td><td>JV</td></tr>
+                    <tr><td>🧑 Junior</td><td>18 – 20 años</td><td>JR</td></tr>
+                    <tr><td>🧑‍🦱 Senior</td><td>21 – 35 años</td><td>SR</td></tr>
+                    <tr><td>🧔 Master +35</td><td>36 – 49 años</td><td>MA</td></tr>
+                    <tr><td>🧓 Adulto mayor</td><td>50+ años</td><td>AM</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="form-group mt-16" style="max-width:200px">
+              <label for="num-participantes">Cantidad aproximada de participantes</label>
+              <input type="number" id="num-participantes" min="1" placeholder="Ej: 20" />
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 4: Tipo y Formato -->
+        <div class="card" id="seccion-4">
+          <div class="card-header">
+            <span class="section-number">4</span>
+            <h2 class="section-title">Tipo y Formato</h2>
+          </div>
+          <div class="card-body">
+            <p class="label-text">Tipo de evento:</p>
+            <div class="checkbox-grid">
+              <label class="check-card"><input type="checkbox" id="tipo-recreativo" name="tipo" value="Recreativo" /><span class="check-icon">🎉</span><span>Recreativo</span></label>
+              <label class="check-card"><input type="checkbox" id="tipo-actividad" name="tipo" value="Actividad física" /><span class="check-icon">🏃</span><span>Actividad física</span></label>
+              <label class="check-card"><input type="checkbox" id="tipo-deportivo" name="tipo" value="Deportivo adaptado" /><span class="check-icon">🏅</span><span>Deportivo adaptado</span></label>
+              <label class="check-card"><input type="checkbox" id="tipo-integracion" name="tipo" value="Integración" /><span class="check-icon">🌐</span><span>Integración</span></label>
+            </div>
+
+            <p class="label-text mt-16">Formato del evento:</p>
+            <div class="checkbox-grid">
+              <label class="check-card"><input type="checkbox" id="fmt-gincana" name="formato" value="Gincana" /><span class="check-icon">🔄</span><span>Gincana</span></label>
+              <label class="check-card"><input type="checkbox" id="fmt-circuito" name="formato" value="Circuito" /><span class="check-icon">🔁</span><span>Circuito</span></label>
+              <label class="check-card"><input type="checkbox" id="fmt-festival" name="formato" value="Festival" /><span class="check-icon">🎊</span><span>Festival</span></label>
+              <label class="check-card"><input type="checkbox" id="fmt-juegos" name="formato" value="Juegos predeportivos" /><span class="check-icon">⚽</span><span>Juegos predeportivos</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 5: Estructura -->
+        <div class="card" id="seccion-5">
+          <div class="card-header">
+            <span class="section-number">5</span>
+            <h2 class="section-title">Estructura del Evento</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-group full">
+              <label for="inicio">Inicio / Protocolo</label>
+              <input type="text" id="inicio" placeholder="Ej: Protocolo de bienvenida, calentamiento general..." />
+            </div>
+            <div id="actividades-container">
+              <div class="actividad-item" data-num="1">
+                <div class="form-group full">
+                  <label>Actividad 1</label>
+                  <div class="actividad-row">
+                    <input type="text" class="act-input" placeholder="Nombre de la actividad" />
+                    <textarea class="act-desc" rows="2" placeholder="Descripción (opcional)"></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost mt-8" onclick="agregarActividad()">+ Agregar actividad</button>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 5B: Estructura de la Sesión -->
+        <div class="card" id="seccion-5b">
+          <div class="card-header">
+            <span class="section-number" style="background:linear-gradient(135deg,#f59e0b,#f97316);">⏱</span>
+            <div>
+              <h2 class="section-title">Estructura de la Sesión</h2>
+              <p class="section-subtitle">Cronograma Dinámico — 4 fases clave</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <!-- FASE 1 -->
+            <div class="fase-card fase-1" id="fase-1">
+              <div class="fase-header">
+                <div class="fase-badge">Fase 1</div>
+                <div class="fase-info"><span class="fase-titulo">🙏 Apertura</span><span class="fase-subtitulo">Protocolo inicial</span></div>
+                <div class="fase-duracion-wrap"><label for="dur-fase1">⏱ Min.</label><input type="number" id="dur-fase1" class="dur-input" min="1" max="60" placeholder="15" /></div>
+              </div>
+              <div class="fase-body">
+                <div class="fase-hint"><span class="hint-icon">💡</span><span><strong>En entrenamiento:</strong> Saludo tradicional (Rei) y calentamiento articular. &nbsp;|&nbsp; <strong>En clase:</strong> Presentación del objetivo y saberes previos.</span></div>
+                <div class="form-group full mt-8"><label for="fase1-contenido">Contenido de la apertura</label><textarea id="fase1-contenido" rows="2" placeholder="Ej: Rei colectivo, calentamiento articular de 10 min..."></textarea></div>
+                <div class="form-group full"><label for="fase1-objetivo">Objetivo de la fase</label><input type="text" id="fase1-objetivo" placeholder="Ej: Preparar el cuerpo y la mente para la práctica segura" /></div>
+              </div>
+            </div>
+            <!-- FASE 2 -->
+            <div class="fase-card fase-2" id="fase-2">
+              <div class="fase-header">
+                <div class="fase-badge">Fase 2</div>
+                <div class="fase-info"><span class="fase-titulo">⚙️ Desarrollo Técnico</span><span class="fase-subtitulo">Actividad central</span></div>
+                <div class="fase-duracion-wrap"><label for="dur-fase2">⏱ Min.</label><input type="number" id="dur-fase2" class="dur-input" min="1" max="120" placeholder="30" /></div>
+              </div>
+              <div class="fase-body">
+                <div class="fase-hint"><span class="hint-icon">💡</span><span>Ejecución de movimientos básicos o conceptos teóricos. <strong>Adaptación:</strong> Realizar repeticiones técnicas para evitar impactos en poblaciones sensibles.</span></div>
+                <div class="form-group full mt-8"><label for="fase2-contenido">Movimientos / conceptos a trabajar</label><textarea id="fase2-contenido" rows="2" placeholder="Ej: Uchikomi de sombras, desplazamientos básicos..."></textarea></div>
+                <div class="form-group full"><label for="fase2-adaptacion">Adaptación específica para la población</label><input type="text" id="fase2-adaptacion" placeholder="Ej: Sin proyecciones, solo trabajo de pie" /></div>
+                <div class="form-group full"><label for="fase2-objetivo">Objetivo de la fase</label><input type="text" id="fase2-objetivo" placeholder="Ej: Consolidar la técnica de desplazamiento" /></div>
+              </div>
+            </div>
+            <!-- FASE 3 -->
+            <div class="fase-card fase-3" id="fase-3">
+              <div class="fase-header">
+                <div class="fase-badge">Fase 3</div>
+                <div class="fase-info"><span class="fase-titulo">🔍 Profundización</span><span class="fase-subtitulo">Práctica guiada</span></div>
+                <div class="fase-duracion-wrap"><label for="dur-fase3">⏱ Min.</label><input type="number" id="dur-fase3" class="dur-input" min="1" max="120" placeholder="25" /></div>
+              </div>
+              <div class="fase-body">
+                <div class="fase-hint"><span class="hint-icon">💡</span><span>Estudio detallado enfocándose en la <strong>fluidez y técnica</strong> sobre la fuerza bruta.</span></div>
+                <div class="form-group full mt-8"><label for="fase3-contenido">Kata / técnica a profundizar</label><textarea id="fase3-contenido" rows="2" placeholder="Ej: Nage-no-kata — Primeras 3 técnicas..."></textarea></div>
+                <div class="form-group full"><label for="fase3-metodologia">Metodología de práctica guiada</label><input type="text" id="fase3-metodologia" placeholder="Ej: Trabajo en parejas con feedback del sensei" /></div>
+                <div class="form-group full"><label for="fase3-objetivo">Objetivo de la fase</label><input type="text" id="fase3-objetivo" placeholder="Ej: Interiorizar la secuencia de movimiento" /></div>
+              </div>
+            </div>
+            <!-- FASE 4 -->
+            <div class="fase-card fase-4" id="fase-4">
+              <div class="fase-header">
+                <div class="fase-badge">Fase 4</div>
+                <div class="fase-info"><span class="fase-titulo">🔄 Cierre</span><span class="fase-subtitulo">Retroalimentación</span></div>
+                <div class="fase-duracion-wrap"><label for="dur-fase4">⏱ Min.</label><input type="number" id="dur-fase4" class="dur-input" min="1" max="60" placeholder="10" /></div>
+              </div>
+              <div class="fase-body">
+                <div class="fase-hint"><span class="hint-icon">💡</span><span>Mesa redonda o reflexión grupal sobre lo aprendido y bienestar físico.</span></div>
+                <div class="form-group full mt-8"><label for="fase4-contenido">Actividad de cierre</label><textarea id="fase4-contenido" rows="2" placeholder="Ej: Ronda de preguntas, estiramiento guiado, Rei de despedida..."></textarea></div>
+                <div class="form-group full"><label for="fase4-reflexion">Pregunta reflexiva para el grupo</label><input type="text" id="fase4-reflexion" placeholder="Ej: ¿Qué aprendiste hoy que puedas aplicar en tu vida diaria?" /></div>
+              </div>
+            </div>
+
+            <div class="tiempo-total-wrap" id="tiempo-total-wrap">
+              <span class="tiempo-total-label">⏳ Tiempo total de sesión:</span>
+              <span class="tiempo-total-valor" id="tiempo-total-valor">0 min</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 6: Adaptaciones -->
+        <div class="card" id="seccion-6">
+          <div class="card-header">
+            <span class="section-number">6</span>
+            <h2 class="section-title">Adaptaciones</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-group full"><label for="reglas">Reglas adaptadas / modificaciones</label><textarea id="reglas" rows="3" placeholder="Describe las adaptaciones en las reglas para garantizar inclusión..."></textarea></div>
+            <div class="form-group full"><label for="adaptaciones-extra">Otras adaptaciones (accesibilidad, espacio, etc.)</label><textarea id="adaptaciones-extra" rows="2" placeholder="Ej: Rampas de acceso, señalización en braille, intérprete de señas..."></textarea></div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 7: Materiales -->
+        <div class="card" id="seccion-7">
+          <div class="card-header">
+            <span class="section-number">7</span>
+            <h2 class="section-title">Materiales Disponibles</h2>
+          </div>
+          <div class="card-body">
+            <div id="materiales-container">
+              <div class="material-tag-input"><input type="text" id="input-material" placeholder="Escribe un material y presiona Enter..." onkeydown="agregarMaterial(event)" /></div>
+              <div id="tags-materiales" class="tags-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 8: Recursos -->
+        <div class="card" id="seccion-8">
+          <div class="card-header">
+            <span class="section-number">8</span>
+            <h2 class="section-title">Recursos</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group"><label for="recursos-economicos">💰 Económicos</label><textarea id="recursos-economicos" rows="3" placeholder="Presupuesto disponible, fuentes de financiación..."></textarea></div>
+              <div class="form-group"><label for="recursos-humanos">👷 Humanos</label><textarea id="recursos-humanos" rows="3" placeholder="Instructores, voluntarios, personal de apoyo..."></textarea></div>
+              <div class="form-group full"><label for="recursos-otros">🔧 Otros recursos</label><textarea id="recursos-otros" rows="2" placeholder="Transporte, alimentación, seguros..."></textarea></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 9: Evaluación -->
+        <div class="card" id="seccion-9">
+          <div class="card-header">
+            <span class="section-number">9</span>
+            <h2 class="section-title">Evaluación</h2>
+          </div>
+          <div class="card-body">
+            <p class="label-text">Criterios de evaluación del evento:</p>
+            <div class="eval-list">
+              <label class="eval-item"><input type="checkbox" id="eval-participaron" /><span class="eval-check"></span><span>Participaron todos</span></label>
+              <label class="eval-item"><input type="checkbox" id="eval-incluidos" /><span class="eval-check"></span><span>Se sintieron incluidos</span></label>
+              <label class="eval-item"><input type="checkbox" id="eval-disfrute" /><span class="eval-check"></span><span>Hubo disfrute</span></label>
+              <label class="eval-item"><input type="checkbox" id="eval-repetir" /><span class="eval-check"></span><span>Quieren repetir</span></label>
+            </div>
+            <div class="form-group full mt-16"><label for="notas-evaluacion">Notas adicionales de evaluación</label><textarea id="notas-evaluacion" rows="3" placeholder="Observaciones generales, lecciones aprendidas..."></textarea></div>
+          </div>
+        </div>
+
+        <!-- BOTONES -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" onclick="limpiarFormulario()">🗑️ Limpiar</button>
+          <button type="submit" class="btn btn-primary btn-lg">💾 Guardar Evento</button>
+        </div>
+
+      </form>
+    </section>
+
+  </main>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast" role="alert"></div>
+
+  <!-- PRINT PREVIEW -->
+  <div id="print-overlay" class="print-overlay hidden">
+    <div class="print-modal">
+      <div class="print-modal-header">
+        <h3>Vista Previa del Formato</h3>
+        <button onclick="cerrarImpresion()" class="btn-close">✕</button>
+      </div>
+      <div id="print-content" class="print-content"></div>
+      <div class="print-modal-footer">
+        <button onclick="cerrarImpresion()" class="btn btn-ghost">Cerrar</button>
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de retorno al sistema principal -->
+  <div class="back-bar">
+    <span class="back-label">Interclubes Sabaneta — {{ current_user }} ({{ current_rol }})</span>
+    {% if current_rol == 'admin' %}
+      <a href="{{ url_for('index') }}">📝 Registro</a>
+      <a href="{{ url_for('estadisticas') }}">📊 Estadísticas</a>
+      <a href="{{ url_for('clubes') }}">🏠 Clubes</a>
+      <a href="{{ url_for('deportes') }}">⚽ Deportes</a>
+      <a href="{{ url_for('listado') }}">🪪 Acreditaciones</a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" style="color: #f87171;">🔓 Salir</a>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/planeador.js') }}"></script>
+</body>
+</html>

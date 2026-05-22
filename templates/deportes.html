@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel list-container" style="max-width: 1100px;">
+    <header class="list-header">
+        <h1>⚽ Deportes y Disciplinas</h1>
+        <p>Deportistas inscritos por deporte y disciplina de competencia</p>
+    </header>
+
+    <!-- Contadores generales -->
+    <div style="display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 2.5rem;">
+        <div style="display: inline-block; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(0, 242, 254, 0.05)); border: 2px solid var(--primary); padding: 1rem 2.5rem; border-radius: 20px; box-shadow: 0 8px 32px rgba(0,242,254,0.15); text-align: center;">
+            <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary); line-height: 1;">{{ total_deportes }}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 0.3rem; font-weight: 600;">Deportes</div>
+        </div>
+        <div style="display: inline-block; background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.05)); border: 2px solid var(--success); padding: 1rem 2.5rem; border-radius: 20px; box-shadow: 0 8px 32px rgba(16,185,129,0.15); text-align: center;">
+            <div style="font-size: 2.5rem; font-weight: 800; color: var(--success); line-height: 1;">{{ total_disciplinas }}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 0.3rem; font-weight: 600;">Disciplinas</div>
+        </div>
+        <div style="display: inline-block; background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(251, 191, 36, 0.05)); border: 2px solid #fbbf24; padding: 1rem 2.5rem; border-radius: 20px; box-shadow: 0 8px 32px rgba(251,191,36,0.15); text-align: center;">
+            <div style="font-size: 2.5rem; font-weight: 800; color: #fbbf24; line-height: 1;">{{ total_deportistas }}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 0.3rem; font-weight: 600;">Deportistas</div>
+        </div>
+    </div>
+
+    <!-- Acordeón de Deportes -->
+    <div id="deportesAccordion">
+        {% for deporte in deportes %}
+        <div class="deporte-section" style="margin-bottom: 1rem;">
+            <!-- Cabecera del deporte (clickeable) -->
+            <div class="deporte-header" 
+                 onclick="toggleDeporte('deporte-{{ loop.index }}')"
+                 style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--surface-border); border-radius: 16px; padding: 1.2rem 1.5rem; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: space-between; gap: 1rem;"
+                 onmouseover="this.style.borderColor='var(--primary)'; this.style.boxShadow='0 4px 20px rgba(0,242,254,0.1)'"
+                 onmouseout="if(!this.classList.contains('active')){this.style.borderColor='var(--surface-border)'; this.style.boxShadow='none'}">
+                
+                <div style="display: flex; align-items: center; gap: 1rem; flex: 1; min-width: 0;">
+                    <!-- Icono del deporte -->
+                    <div style="width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(79, 172, 254, 0.1)); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(0, 242, 254, 0.2);">
+                        <span style="font-size: 1.4rem;" class="deporte-icon" data-deporte="{{ deporte.nombre }}">🏅</span>
+                    </div>
+                    
+                    <div style="min-width: 0;">
+                        <div style="font-size: 1.15rem; font-weight: 700; color: var(--text);">{{ deporte.nombre }}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">
+                            {{ deporte.disciplinas|length }} disciplina{{ 's' if deporte.disciplinas|length != 1 else '' }}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Badge de conteo -->
+                <div style="display: flex; align-items: center; gap: 0.8rem; flex-shrink: 0;">
+                    <span style="background: rgba(0, 242, 254, 0.15); color: var(--primary); padding: 0.35rem 0.9rem; border-radius: 10px; font-size: 0.85rem; font-weight: 700;">
+                        {{ deporte.total }} deportistas
+                    </span>
+                    <!-- Flecha -->
+                    <svg id="arrow-deporte-{{ loop.index }}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s ease; flex-shrink: 0;">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Contenido expandible: disciplinas -->
+            <div id="deporte-{{ loop.index }}" class="deporte-body" style="display: none; padding: 0.8rem 0 0 0;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; padding: 0 0.5rem;">
+                    {% for disc in deporte.disciplinas %}
+                    <div class="disciplina-card"
+                         data-key="{{ deporte.nombre }}||{{ disc.nombre }}"
+                         onclick="verInscritos('{{ deporte.nombre }}', '{{ disc.nombre }}')"
+                         style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--surface-border); border-radius: 12px; padding: 1rem 1.2rem; cursor: pointer; transition: all 0.25s ease; position: relative; overflow: hidden;"
+                         onmouseover="this.style.borderColor='var(--success)'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(16,185,129,0.12)'"
+                         onmouseout="if(!this.classList.contains('selected')){this.style.borderColor='var(--surface-border)'; this.style.transform='translateY(0)'; this.style.boxShadow='none'}">
+                        
+                        <div style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem;">{{ disc.nombre }}</div>
+                        
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <span style="background: rgba(0, 242, 254, 0.1); color: var(--primary); padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">
+                                {{ disc.total }} deportista{{ 's' if disc.total != 1 else '' }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Panel de detalle de deportistas por disciplina -->
+    <div id="disciplinaDetail" style="display: none; margin-top: 2rem; animation: slideUp 0.4s ease forwards;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h2 id="detailDeporte" style="color: var(--primary); font-size: 1.3rem; font-weight: 800; margin-bottom: 0.2rem;"></h2>
+                <p id="detailDisciplina" style="color: var(--success); font-size: 1.1rem; font-weight: 600; margin-bottom: 0.2rem;"></p>
+                <p id="detailCount" style="color: var(--text-muted); font-size: 0.85rem;"></p>
+            </div>
+            <button onclick="cerrarDetalleDisciplina()" class="btn-outline" style="padding: 0.5rem 1.2rem; font-size: 0.9rem; border-radius: 10px; width: auto;">
+                ✕ Cerrar
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table" id="tablaDiscInscritos">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nombre Completo</th>
+                        <th>Edad</th>
+                        <th>Club</th>
+                        <th>Peso (kg)</th>
+                        <th>Estatura (m)</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaDiscBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Datos de deportistas por disciplina
+const inscritosPorDisciplina = {{ inscritos_json|safe }};
+
+function toggleDeporte(id) {
+    const body = document.getElementById(id);
+    const arrow = document.getElementById('arrow-' + id);
+    const header = body.previousElementSibling;
+    
+    if (body.style.display === 'none') {
+        body.style.display = 'block';
+        body.style.animation = 'slideUp 0.3s ease forwards';
+        arrow.style.transform = 'rotate(180deg)';
+        header.classList.add('active');
+        header.style.borderColor = 'var(--primary)';
+        header.style.boxShadow = '0 4px 20px rgba(0,242,254,0.1)';
+    } else {
+        body.style.display = 'none';
+        arrow.style.transform = 'rotate(0deg)';
+        header.classList.remove('active');
+        header.style.borderColor = 'var(--surface-border)';
+        header.style.boxShadow = 'none';
+    }
+}
+
+function verInscritos(deporte, disciplina) {
+    const clave = deporte + '||' + disciplina;
+    const inscritos = inscritosPorDisciplina[clave] || [];
+    
+    // Resaltar card seleccionada
+    document.querySelectorAll('.disciplina-card').forEach(card => {
+        if (card.dataset.key === clave) {
+            card.classList.add('selected');
+            card.style.borderColor = 'var(--success)';
+            card.style.boxShadow = '0 0 20px rgba(16,185,129,0.2)';
+            card.style.background = 'rgba(16, 185, 129, 0.08)';
+        } else {
+            card.classList.remove('selected');
+            card.style.borderColor = 'var(--surface-border)';
+            card.style.boxShadow = 'none';
+            card.style.background = 'rgba(15, 23, 42, 0.5)';
+        }
+    });
+    
+    // Actualizar panel
+    document.getElementById('detailDeporte').textContent = deporte;
+    document.getElementById('detailDisciplina').textContent = disciplina;
+    document.getElementById('detailCount').textContent = inscritos.length + ' deportista' + (inscritos.length !== 1 ? 's' : '');
+    
+    const tbody = document.getElementById('tablaDiscBody');
+    tbody.innerHTML = '';
+    
+    if (inscritos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">No hay deportistas en esta disciplina.</td></tr>';
+    } else {
+        inscritos.forEach((p, i) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="color: var(--text-muted); font-size: 0.85rem;">${i + 1}</td>
+                <td><strong>${p.nombre}</strong></td>
+                <td>${p.edad}</td>
+                <td>${p.club}</td>
+                <td>${p.peso || 'N/A'}</td>
+                <td>${p.estatura || 'N/A'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+    
+    // Mostrar panel
+    const detail = document.getElementById('disciplinaDetail');
+    detail.style.display = 'block';
+    detail.style.animation = 'none';
+    void detail.offsetWidth;
+    detail.style.animation = 'slideUp 0.4s ease forwards';
+    
+    setTimeout(() => {
+        detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+}
+
+function cerrarDetalleDisciplina() {
+    document.getElementById('disciplinaDetail').style.display = 'none';
+    document.querySelectorAll('.disciplina-card').forEach(card => {
+        card.classList.remove('selected');
+        card.style.borderColor = 'var(--surface-border)';
+        card.style.boxShadow = 'none';
+        card.style.background = 'rgba(15, 23, 42, 0.5)';
+    });
+}
+
+// Asignar iconos por deporte
+const deporteIconos = {
+    'Fútbol': '⚽', 'Baloncesto': '🏀', 'Voleibol': '🏐',
+    'Natación': '🏊', 'Atletismo': '🏃', 'Judo': '🥋',
+    'Taekwondo': '🥋', 'Tenis de Mesa': '🏓', 'Ajedrez': '♟',
+    'Ciclismo': '🚴',
+};
+document.querySelectorAll('.deporte-icon').forEach(el => {
+    const nombre = el.dataset.deporte;
+    if (deporteIconos[nombre]) el.textContent = deporteIconos[nombre];
+});
+</script>
+{% endblock %}

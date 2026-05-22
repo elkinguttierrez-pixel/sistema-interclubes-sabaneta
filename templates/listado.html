@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel list-container">
+    <header class="list-header">
+        <h1>Listado de Acreditación</h1>
+        <p>Participantes oficialmente inscritos para el evento</p>
+    </header>
+
+    <!-- Buscador de Nombres para Escarapelas -->
+    <div style="margin-bottom: 1.5rem; max-width: 500px; margin-left: auto; margin-right: auto;">
+        <div class="input-group" style="margin-bottom: 0;">
+            <input type="text" id="buscador-nombre" placeholder=" " autocomplete="off" onkeyup="filtrarTabla()">
+            <label for="buscador-nombre">🔍 Buscar escarapela por nombre...</label>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Deporte</th>
+                    <th>Club</th>
+                    <th>Nombre Completo</th>
+                    <th>Rol</th>
+                    <th>Edad</th>
+                    <th>Disciplina</th>
+                    <th>Medidas (Físico)</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in inscripciones %}
+                <tr>
+                    <td><strong>{{ p['Deporte del Club'] }}</strong></td>
+                    <td>{{ p['Club'] }}</td>
+                    <td><strong>{{ p['Nombre Completo'] }}</strong></td>
+                    <td><span class="badge badge-{{ p['Rol']|lower|replace('ñ', 'n') }}">{{ p['Rol'] }}</span></td>
+                    <td>{{ p['Edad'] }}</td>
+                    <td>{{ p['Disciplina Específica'] }}</td>
+                    <td>
+                        {% if p['Rol'] in ['Deportista', 'Acompañante'] and p['Peso (kg)'] and p['Estatura (m)'] %}
+                            {{ p['Peso (kg)'] }}kg / {{ p['Estatura (m)'] }}m
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('escarapela', nombre=p['Nombre Completo'], club=p['Club'], rol=p['Rol'], prueba=p['Disciplina Específica']) }}" target="_blank" onclick="marcarImpresa('{{ p['Nombre Completo'] }}', '{{ p['Club'] }}', this)" class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem; border-radius: 8px; {% if p.get('Impreso') == 'Sí' %}background-color: var(--success); color: #fff; border-color: var(--success);{% endif %}">
+                            {% if p.get('Impreso') == 'Sí' %}
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                                Ya Impresa
+                            {% else %}
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                                Imprimir
+                            {% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center" style="padding: 2rem;">Aún no hay participantes inscritos en el sistema.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="actions mt-4" style="flex-direction: row; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="{{ url_for('descargar') }}" class="btn-primary" style="flex: 1; margin-top: 0; min-width: 250px; max-width: 400px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px; width: 20px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Finalizar y Descargar Listado</span>
+        </a>
+        <a href="{{ url_for('index') }}" class="btn-secondary" style="flex: 1; margin-top: 0; min-width: 250px; max-width: 400px;">
+            <span>Volver al Registro</span>
+        </a>
+    </div>
+</div>
+
+<script>
+function filtrarTabla() {
+    let input = document.getElementById("buscador-nombre").value.toLowerCase();
+    let rows = document.querySelectorAll(".data-table tbody tr");
+    
+    rows.forEach(row => {
+        // La columna del nombre es la tercera (índice 2)
+        let nombreCol = row.cells[2];
+        // Si no hay celdas (ej: mensaje "No hay participantes"), omitir
+        if (nombreCol && nombreCol.tagName === 'TD') {
+            let nombreText = nombreCol.textContent.toLowerCase();
+            if (nombreText.includes(input)) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        }
+    });
+}
+
+function marcarImpresa(nombre, club, btnElement) {
+    if(btnElement.textContent.includes('Ya Impresa')) return;
+
+    fetch('/api/marcar_impresa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre: nombre, club: club })
+    }).then(res => res.json()).then(data => {
+        if(data.status === 'success') {
+            btnElement.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Ya Impresa';
+            btnElement.style.backgroundColor = 'var(--success)';
+            btnElement.style.color = '#fff';
+            btnElement.style.borderColor = 'var(--success)';
+        }
+    });
+}
+</script>
+{% endblock %}

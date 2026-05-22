@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel list-container">
+    <header class="list-header">
+        <h1>📊 Estadísticas del Evento</h1>
+        <p>Resumen general de inscripciones por deporte y club</p>
+    </header>
+
+    <!-- Total general -->
+    <div style="text-align: center; margin-bottom: 2.5rem;">
+        <div style="display: inline-block; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(0, 242, 254, 0.05)); border: 2px solid var(--primary); padding: 1.5rem 3rem; border-radius: 20px; box-shadow: 0 8px 32px rgba(0,242,254,0.15);">
+            <div style="font-size: 3.5rem; font-weight: 800; color: var(--primary); line-height: 1;">{{ total_inscritos }}</div>
+            <div style="font-size: 1rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 0.5rem; font-weight: 600;">Total Inscritos</div>
+        </div>
+    </div>
+
+    <!-- Estadísticas por Deporte -->
+    <h2 style="color: var(--primary); font-size: 1.3rem; margin-bottom: 1rem; padding-left: 0.5rem; border-left: 3px solid var(--primary); padding-bottom: 0.2rem;">Por Deporte</h2>
+    <div class="stats-container" style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2.5rem;">
+        {% for deporte, count in deportes_count.items() %}
+        <div class="stat-card" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--surface-border); padding: 1.2rem 1.8rem; border-radius: 16px; text-align: center; min-width: 130px; transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: default;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 25px rgba(0,242,254,0.15)'"
+             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+            <div style="font-size: 2.2rem; font-weight: 800; color: var(--text); line-height: 1;">{{ count }}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.5rem;">{{ deporte }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Estadísticas por Club -->
+    <h2 style="color: var(--success); font-size: 1.3rem; margin-bottom: 1rem; padding-left: 0.5rem; border-left: 3px solid var(--success); padding-bottom: 0.2rem;">Por Club</h2>
+    <div class="stats-container" style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2.5rem;">
+        {% for club, count in clubes_count.items() %}
+        <div class="stat-card" style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.5); padding: 1.2rem 1.8rem; border-radius: 14px; text-align: center; min-width: 120px; transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: default;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 25px rgba(16,185,129,0.15)'"
+             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--success); line-height: 1;">{{ count }}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.4rem;">{{ club }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Estadísticas por Rol -->
+    <h2 style="color: #a78bfa; font-size: 1.3rem; margin-bottom: 1rem; padding-left: 0.5rem; border-left: 3px solid #a78bfa; padding-bottom: 0.2rem;">Por Rol</h2>
+    <div class="stats-container" style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2.5rem;">
+        {% for rol, count in roles_count.items() %}
+        <div class="stat-card" style="background: rgba(167, 139, 250, 0.05); border: 1px solid rgba(167, 139, 250, 0.5); padding: 1.2rem 1.8rem; border-radius: 14px; text-align: center; min-width: 120px; transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: default;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 25px rgba(167,139,250,0.15)'"
+             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+            <div style="font-size: 1.8rem; font-weight: 800; color: #a78bfa; line-height: 1;">{{ count }}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.4rem;">{{ rol }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Acciones -->
+    <div class="actions mt-4" style="flex-direction: row; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="{{ url_for('descargar') }}" class="btn-primary" style="flex: 1; margin-top: 0; min-width: 250px; max-width: 400px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px; width: 20px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Descargar CSV Completo</span>
+        </a>
+        <a href="{{ url_for('listado') }}" class="btn-secondary" style="flex: 1; margin-top: 0; min-width: 250px; max-width: 400px;">
+            <span>🪪 Ir a Acreditaciones</span>
+        </a>
+    </div>
+
+    <!-- Credenciales del Sistema -->
+    <div style="margin-top: 3rem; padding: 1.5rem; background: rgba(110, 120, 255, 0.06); border: 1px solid rgba(110, 120, 255, 0.15); border-radius: 12px;">
+        <h2 style="font-size: 1.2rem; color: var(--text); margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;">🔑 Credenciales de Acceso al Sistema</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+            <div style="background: rgba(0, 0, 0, 0.2); padding: 1rem; border-radius: 8px; border-left: 3px solid var(--primary);">
+                <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Administrador</div>
+                <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">Usuario: <strong>admin</strong></div>
+                <div style="font-size: 1.1rem;">Clave: <strong>admin2026</strong></div>
+            </div>
+            <div style="background: rgba(0, 0, 0, 0.2); padding: 1rem; border-radius: 8px; border-left: 3px solid var(--success);">
+                <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Registro Clubes</div>
+                <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">Usuario: <strong>clubes</strong></div>
+                <div style="font-size: 1.1rem;">Clave: <strong>clubes2026</strong></div>
+            </div>
+            <div style="background: rgba(0, 0, 0, 0.2); padding: 1rem; border-radius: 8px; border-left: 3px solid #fbbf24;">
+                <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Control Entrada</div>
+                <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">Usuario: <strong>entrada</strong></div>
+                <div style="font-size: 1.1rem;">Clave: <strong>entrada2026</strong></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

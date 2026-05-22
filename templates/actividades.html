@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel form-container" style="max-width: 900px;">
+    <header class="form-header">
+        <h1>Gestión de Actividades</h1>
+        <p>Crea las actividades, competencias o charlas del evento</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+        <!-- Formulario de creación -->
+        <div style="flex: 1; min-width: 300px;">
+            <form action="{{ url_for('actividades') }}" method="POST">
+                <fieldset>
+                    <legend>Nueva Actividad</legend>
+                    <div class="input-group">
+                        <input type="text" id="nombre" name="nombre" required placeholder=" ">
+                        <label for="nombre">Nombre (Ej: Pesaje Infantil)</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="date" id="fecha" name="fecha" required placeholder=" ">
+                        <label for="fecha">Fecha</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="time" id="hora" name="hora" required placeholder=" ">
+                        <label for="hora">Hora</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="lugar" name="lugar" required placeholder=" ">
+                        <label for="lugar">Lugar (Ej: Tatami 1)</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="responsable" name="responsable" required placeholder=" ">
+                        <label for="responsable">Responsable</label>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width: 100%;">
+                        <span>Crear Actividad</span>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 8px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                </fieldset>
+            </form>
+        </div>
+
+        <!-- Lista de Actividades -->
+        <div style="flex: 1; min-width: 300px;">
+            <fieldset>
+                <legend>Actividades Programadas</legend>
+                {% if actividades %}
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    {% for act in actividades %}
+                    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--surface-border); padding: 1rem; border-radius: 12px;">
+                        <h3 style="color: var(--primary); margin-bottom: 0.5rem; font-size: 1.1rem;">{{ act['Nombre de la Actividad'] }}</h3>
+                        <div style="font-size: 0.9rem; color: var(--text-muted); display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                            <div>📅 {{ act['Fecha'] }}</div>
+                            <div>⏰ {{ act['Hora'] }}</div>
+                            <div>📍 {{ act['Lugar'] }}</div>
+                            <div>👤 {{ act['Responsable'] }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="text-align: center; color: var(--text-muted); padding: 2rem;">No hay actividades creadas aún.</p>
+                {% endif %}
+            </fieldset>
+        </div>
+    </div>
+
+    <div class="mt-4 text-center">
+        <a href="{{ url_for('index') }}" class="btn-secondary" style="margin-right: 1rem;">Ir al Registro</a>
+        <a href="{{ url_for('escaner') }}" class="btn-outline">Ir al Escáner</a>
+    </div>
+</div>
+{% endblock %}

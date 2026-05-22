@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 500px; text-align: center; padding: 3rem 2rem;">
+    <div style="font-size: 4rem; margin-bottom: 1rem;">🚫</div>
+    <h1 style="font-size: 1.5rem; font-weight: 800; color: #f87171; margin-bottom: 0.8rem;">Acceso Denegado</h1>
+    <p style="color: var(--text-muted); margin-bottom: 2rem; line-height: 1.6;">
+        Tu cuenta <strong style="color: var(--text);">{{ current_user }}</strong> 
+        no tiene permisos para acceder a esta sección.
+    </p>
+    
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        {% if current_rol == 'club' %}
+            <a href="{{ url_for('index') }}" class="btn-outline" style="padding: 0.7rem 1.5rem; border-radius: 12px; text-decoration: none; display: inline-block;">
+                📝 Ir a Registro
+            </a>
+        {% elif current_rol == 'entrada' %}
+            <a href="{{ url_for('escaner') }}" class="btn-outline" style="padding: 0.7rem 1.5rem; border-radius: 12px; text-decoration: none; display: inline-block;">
+                📸 Ir al Escáner
+            </a>
+        {% endif %}
+        <a href="{{ url_for('logout') }}" class="btn-outline" style="padding: 0.7rem 1.5rem; border-radius: 12px; text-decoration: none; display: inline-block; border-color: rgba(248,113,113,0.3); color: #f87171;">
+            🔓 Cerrar Sesión
+        </a>
+    </div>
+</div>
+{% endblock %}

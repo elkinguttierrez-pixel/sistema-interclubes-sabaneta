@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 800px; margin: 0 auto; width: 100%;">
+    <header class="form-header">
+        <h1>Punto de Control</h1>
+        <p>Control de Asistencia con Código QR</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="input-group" style="margin-bottom: 2rem; display: flex; gap: 1rem; align-items: stretch;">
+        <div style="flex: 1; position: relative;">
+            <select id="actividad_actual" name="actividad_actual" required>
+                {% if actividades %}
+                    {% for act in actividades %}
+                        <option value="{{ act['Nombre de la Actividad'] }}">{{ act['Nombre de la Actividad'] }} ({{ act['Hora'] }} - {{ act['Lugar'] }})</option>
+                    {% endfor %}
+                {% else %}
+                    <option value="General">Entrada General</option>
+                {% endif %}
+            </select>
+            <label for="actividad_actual">Seleccionar Actividad</label>
+        </div>
+    </div>
+
+    <!-- Escáner -->
+    <div id="reader-container" style="background: rgba(0,0,0,0.2); border-radius: 16px; overflow: hidden; border: 1px solid var(--surface-border); margin-bottom: 2rem;">
+        <div id="reader" style="width: 100%; min-height: 300px;"></div>
+    </div>
+
+    <!-- Último Registro y Lista -->
+    <div class="stats-container" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div id="last-scan-alert" class="flash success" style="display: none; align-items: center; justify-content: space-between;">
+            <div>
+                <strong id="last-scan-name">Nombre</strong> ha sido registrado con éxito.
+            </div>
+            <div id="last-scan-time" style="font-size: 0.8rem; opacity: 0.8;"></div>
+        </div>
+
+        <div style="background: rgba(15, 23, 42, 0.4); border-radius: 12px; border: 1px solid var(--surface-border); padding: 1rem;">
+            <h3 style="color: var(--primary); margin-bottom: 1rem; font-size: 1.1rem; border-bottom: 1px solid var(--surface-border); padding-bottom: 0.5rem;">Asistentes Recientes en esta sesión</h3>
+            <ul id="recent-scans" style="list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto;">
+                <li style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 1rem;" id="no-scans-msg">Esperando lecturas de QR...</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="actions mt-4" style="display: flex; gap: 1rem;">
+        <a href="{{ url_for('descargar_asistencia') }}" class="btn-primary" style="flex: 1;">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Descargar Reporte Asistencia</span>
+        </a>
+        <a href="{{ url_for('listado') }}" class="btn-secondary" style="flex: 1;">Volver al Listado</a>
+    </div>
+</div>
+
+<!-- Librería del lector QR -->
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const actividadInput = document.getElementById('actividad_actual');
+    const recentScansList = document.getElementById('recent-scans');
+    const noScansMsg = document.getElementById('no-scans-msg');
+    const lastScanAlert = document.getElementById('last-scan-alert');
+    const lastScanName = document.getElementById('last-scan-name');
+    const lastScanTime = document.getElementById('last-scan-time');
+    
+    // Evitar lecturas múltiples rápidas
+    let lastScannedText = "";
+    let isProcessing = false;
+
+    function onScanSuccess(decodedText, decodedResult) {
+        if (isProcessing || decodedText === lastScannedText) {
+            return;
+        }
+        
+        isProcessing = true;
+        lastScannedText = decodedText;
+        
+        // Se quita el beep de aquí, se reproduce al recibir respuesta
+
+        const actividad = actividadInput.value.trim() || 'General';
+
+        // Enviar a la API
+        fetch('/api/asistencia', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qr_text: decodedText, actividad: actividad })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                playBeep();
+                lastScanAlert.className = 'flash success';
+                lastScanAlert.style.display = 'flex';
+                lastScanAlert.style.flexDirection = 'column';
+                lastScanAlert.style.alignItems = 'flex-start';
+                lastScanAlert.style.gap = '0.5rem';
+                
+                lastScanAlert.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+                        <div><strong style="font-size: 1.1rem;">${data.nombre}</strong> <span style="opacity: 0.8;">registrado con éxito.</span></div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;">${data.hora.split(' ')[1]}</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.2); padding: 0.3rem 0.8rem; border-radius: 50px; font-size: 0.85rem; font-weight: 600;">📍 Actividad: ${actividad}</div>
+                `;
+
+                if (noScansMsg) noScansMsg.remove();
+                
+                const li = document.createElement('li');
+                li.style.padding = '1rem 0';
+                li.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+                li.style.display = 'flex';
+                li.style.flexDirection = 'column';
+                li.style.gap = '0.4rem';
+                
+                li.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 1.05rem;"><strong>${data.nombre}</strong> <span style="font-size: 0.85rem; color: var(--text-muted);">(${data.club})</span></span>
+                        <span style="font-size: 0.8rem; color: var(--success); font-weight: 600;">${data.hora.split(' ')[1]}</span>
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--secondary); background: rgba(0, 242, 254, 0.1); display: inline-block; padding: 0.2rem 0.6rem; border-radius: 4px; align-self: flex-start; border: 1px solid rgba(0, 242, 254, 0.2);">${actividad}</div>
+                `;
+                
+                recentScansList.insertBefore(li, recentScansList.firstChild);
+
+            } else if (data.status === 'already_scanned') {
+                playErrorBeep();
+                lastScanAlert.className = 'flash error';
+                lastScanAlert.style.display = 'flex';
+                lastScanAlert.style.flexDirection = 'column';
+                lastScanAlert.style.alignItems = 'flex-start';
+                lastScanAlert.style.gap = '0.5rem';
+                
+                lastScanAlert.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+                        <div><strong style="font-size: 1.1rem;">${data.nombre}</strong> <span style="opacity: 0.8;">ya estaba registrado.</span></div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.2); padding: 0.3rem 0.8rem; border-radius: 50px; font-size: 0.85rem; font-weight: 600;">⚠️ ${data.message}</div>
+                `;
+            }
+            
+            setTimeout(() => { lastScannedText = ""; }, 5000);
+        })
+        .catch(err => console.error("Error registrando asistencia", err))
+        .finally(() => {
+            setTimeout(() => { isProcessing = false; }, 1000);
+        });
+    }
+
+    function onScanFailure(error) {
+        // html5-qrcode falla en cada frame que no ve un QR, ignoramos los errores
+    }
+
+    let html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader",
+        { fps: 10, qrbox: {width: 250, height: 250} },
+        /* verbose= */ false);
+        
+    html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+
+    function playBeep() {
+        try {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = context.createOscillator();
+            const gainNode = context.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(context.destination);
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.value = 800; // Hz
+            
+            gainNode.gain.setValueAtTime(0, context.currentTime);
+            gainNode.gain.linearRampToValueAtTime(1, context.currentTime + 0.05);
+            gainNode.gain.linearRampToValueAtTime(0, context.currentTime + 0.15);
+            
+            oscillator.start(context.currentTime);
+            oscillator.stop(context.currentTime + 0.2);
+        } catch(e) {}
+    }
+
+    function playErrorBeep() {
+        try {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = context.createOscillator();
+            const gainNode = context.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(context.destination);
+            
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.value = 200; // Low frequency for error
+            
+            gainNode.gain.setValueAtTime(0, context.currentTime);
+            gainNode.gain.linearRampToValueAtTime(1, context.currentTime + 0.05);
+            gainNode.gain.linearRampToValueAtTime(0, context.currentTime + 0.4);
+            
+            oscillator.start(context.currentTime);
+            oscillator.stop(context.currentTime + 0.5);
+        } catch(e) {}
+    }
+});
+</script>
+{% endblock %}

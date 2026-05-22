@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escarapela - {{ nombre }}</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Librería para el Código QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #004d99;
+            --primary-dark: #003366;
+            --secondary: #00f2fe;
+            --bg: #f4f4f9;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        /* Contenedor de impresión y visualización */
+        .badge-wrapper {
+            background-color: white;
+            /* Tamaño estándar de escarapela vertical (~ 8.5 cm x 11 cm) */
+            width: 320px;
+            height: 480px;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* Cabecera (Diseño del evento) */
+        .badge-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            text-align: center;
+            padding: 1.5rem 1rem;
+            position: relative;
+        }
+
+        .badge-header h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .badge-header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Cuerpo principal (Datos del participante) */
+        .badge-body {
+            flex: 1;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .role-pill {
+            background-color: var(--primary);
+            color: white;
+            padding: 0.3rem 1.2rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+            display: inline-block;
+        }
+
+        .role-pill.acompañante {
+            background-color: #f59e0b;
+        }
+
+        .role-pill.staff {
+            background-color: #8b5cf6;
+        }
+
+        .role-pill.entrenador {
+            background-color: #ef4444;
+        }
+
+        .role-pill.dirigente {
+            background-color: #10b981;
+        }
+
+        .name {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #1a1a1a;
+            line-height: 1.1;
+            margin-bottom: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .info-row {
+            width: 100%;
+            margin-bottom: 0.3rem;
+            font-size: 1rem;
+            color: #4a4a4a;
+        }
+
+        .info-row strong {
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        /* Contenedor del QR */
+        .qr-container {
+            margin-top: auto;
+            margin-bottom: 1rem;
+            padding: 0.5rem;
+            background: white;
+            border: 2px solid #eaeaea;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .qr-container canvas {
+            display: block;
+        }
+
+        /* Pie de página */
+        .badge-footer {
+            background-color: #1a1a1a;
+            color: white;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Botón de impresión (No se ve en papel) */
+        .print-btn {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 800;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .print-btn:hover {
+            transform: translateY(-2px);
+            background: #059669;
+        }
+
+        /* Estilos específicos para impresión */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+                margin: 0;
+                display: block;
+            }
+            .badge-wrapper {
+                box-shadow: none;
+                border: 1px solid #ccc;
+                /* Eliminar márgenes para imprimir correctamente */
+                margin: 0;
+                /* Forzar impresión de colores de fondo en Chrome/Edge */
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .print-btn {
+                display: none !important;
+            }
+            @page {
+                size: auto;
+                margin: 0mm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="print-btn" onclick="window.print()">🖨️ Imprimir Escarapela</button>
+
+    <div class="badge-wrapper">
+        <div class="badge-header">
+            <h1>Sabaneta 2026</h1>
+            <p>Torneo Interclubes Oficial</p>
+        </div>
+        
+        <div class="badge-body">
+            <div class="role-pill {% if rol == 'Acompañante' %}acompañante{% elif rol == 'Staff' %}staff{% elif rol == 'Entrenador' %}entrenador{% elif rol == 'Dirigente de Club' %}dirigente{% endif %}">
+                {{ rol }}
+            </div>
+            
+            <div class="name">{{ nombre }}</div>
+            
+            <div class="info-row">Club: <strong>{{ club }}</strong></div>
+            {% if prueba %}
+            <div class="info-row">Prueba: <strong>{{ prueba }}</strong></div>
+            {% endif %}
+
+            <div class="qr-container" id="qrcode"></div>
+        </div>
+
+        <div class="badge-footer">
+            VÁLIDO PARA ACREDITACIÓN
+        </div>
+    </div>
+
+    <script>
+        // Obtener datos de forma segura
+        const nombre = {{ nombre|tojson|safe }};
+        const club = {{ club|tojson|safe }};
+        const rol = {{ rol|tojson|safe }};
+        const prueba = {{ prueba|tojson|safe }};
+
+        // Data para codificar en el QR
+        const qrData = `Nombre: ${nombre}\nClub: ${club}\nRol: ${rol}\nPrueba: ${prueba}`;
+
+        // qrcode.js falla con caracteres como la 'ñ' y tildes en algunos navegadores.
+        // La solución más segura es remover acentos y cambiar la 'ñ' por 'n' SOLO para el código QR.
+        const safeQrData = qrData.replace(/ñ/g, 'n').replace(/Ñ/g, 'N');
+        const finalQrData = safeQrData.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        // Generar el código QR dinámicamente
+        new QRCode(document.getElementById("qrcode"), {
+            text: finalQrData,
+            width: 100,
+            height: 100,
+            colorDark : "#000000",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.M
+        });
+    </script>
+</body>
+</html>

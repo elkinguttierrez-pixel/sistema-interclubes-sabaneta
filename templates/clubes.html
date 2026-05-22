@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel list-container" style="max-width: 1100px;">
+    <header class="list-header">
+        <h1>🏠 Clubes Inscritos</h1>
+        <p>Selecciona un club para ver sus participantes</p>
+    </header>
+
+    <!-- Resumen general -->
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <div style="display: inline-block; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(0, 242, 254, 0.05)); border: 2px solid var(--primary); padding: 1rem 2.5rem; border-radius: 20px; box-shadow: 0 8px 32px rgba(0,242,254,0.15);">
+            <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary); line-height: 1;">{{ clubes|length }}</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 0.3rem; font-weight: 600;">Clubes Registrados</div>
+        </div>
+    </div>
+
+    <!-- Grid de Clubes -->
+    <div id="clubesGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        {% for club_info in clubes %}
+        <div class="club-card" 
+             data-club="{{ club_info.nombre }}"
+             onclick="seleccionarClub('{{ club_info.nombre }}')"
+             style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--surface-border); padding: 1.5rem; border-radius: 16px; text-align: center; cursor: pointer; transition: all 0.3s ease; position: relative; overflow: hidden;">
+            
+            <!-- Icono decorativo -->
+            <div style="width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(79, 172, 254, 0.15)); display: flex; align-items: center; justify-content: center; margin: 0 auto 0.8rem; border: 1px solid rgba(0, 242, 254, 0.25); font-size: 1.5rem;">
+                🏟
+            </div>
+            
+            <!-- Nombre del club -->
+            <div style="font-size: 0.95rem; font-weight: 700; color: var(--text); line-height: 1.3; margin-bottom: 0.6rem;">{{ club_info.nombre }}</div>
+            
+            <!-- Contador -->
+            <div style="display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap;">
+                <span style="background: rgba(0, 242, 254, 0.15); color: var(--primary); padding: 0.25rem 0.6rem; border-radius: 8px; font-size: 0.75rem; font-weight: 700;">
+                    {{ club_info.total }} inscritos
+                </span>
+            </div>
+
+            <!-- Desglose por rol (mini badges) -->
+            <div style="display: flex; justify-content: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem;">
+                {% if club_info.deportistas > 0 %}
+                <span style="background: rgba(0, 242, 254, 0.1); color: var(--primary); padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.65rem; font-weight: 600;">
+                    {{ club_info.deportistas }} dep.
+                </span>
+                {% endif %}
+                {% if club_info.acompanantes > 0 %}
+                <span style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted); padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.65rem; font-weight: 600;">
+                    {{ club_info.acompanantes }} acomp.
+                </span>
+                {% endif %}
+                {% if club_info.entrenadores > 0 %}
+                <span style="background: rgba(251, 191, 36, 0.15); color: #fbbf24; padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.65rem; font-weight: 600;">
+                    {{ club_info.entrenadores }} entr.
+                </span>
+                {% endif %}
+                {% if club_info.staff > 0 %}
+                <span style="background: rgba(167, 139, 250, 0.15); color: #a78bfa; padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.65rem; font-weight: 600;">
+                    {{ club_info.staff }} staff
+                </span>
+                {% endif %}
+                {% if club_info.dirigentes > 0 %}
+                <span style="background: rgba(244, 114, 182, 0.15); color: #f472b6; padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.65rem; font-weight: 600;">
+                    {{ club_info.dirigentes }} dir.
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- Efecto hover glow -->
+            <div class="card-glow" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, rgba(0, 242, 254, 0.05), transparent); opacity: 0; transition: opacity 0.3s ease; pointer-events: none; border-radius: 16px;"></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Panel de detalle del club seleccionado -->
+    <div id="clubDetail" style="display: none; animation: slideUp 0.4s ease forwards;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h2 id="clubNombre" style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin-bottom: 0.3rem;"></h2>
+                <p id="clubSubtitle" style="color: var(--text-muted); font-size: 0.9rem;"></p>
+            </div>
+            <button onclick="cerrarDetalle()" class="btn-outline" style="padding: 0.5rem 1.2rem; font-size: 0.9rem; border-radius: 10px; width: auto;">
+                ✕ Cerrar
+            </button>
+        </div>
+
+        <!-- Filtros rápidos por rol -->
+        <div id="rolFilters" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem;">
+            <button class="filter-btn active" onclick="filtrarPorRol('todos')" data-filter="todos" style="padding: 0.4rem 1rem; border-radius: 8px; border: 1px solid var(--primary); background: rgba(0, 242, 254, 0.15); color: var(--primary); cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.8rem; transition: all 0.2s ease;">
+                Todos
+            </button>
+            <button class="filter-btn" onclick="filtrarPorRol('Deportista')" data-filter="Deportista" style="padding: 0.4rem 1rem; border-radius: 8px; border: 1px solid var(--surface-border); background: transparent; color: var(--text-muted); cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.8rem; transition: all 0.2s ease;">
+                Deportistas
+            </button>
+            <button class="filter-btn" onclick="filtrarPorRol('Acompañante')" data-filter="Acompañante" style="padding: 0.4rem 1rem; border-radius: 8px; border: 1px solid var(--surface-border); background: transparent; color: var(--text-muted); cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.8rem; transition: all 0.2s ease;">
+                Acompañantes
+            </button>
+            <button class="filter-btn" onclick="filtrarPorRol('Entrenador')" data-filter="Entrenador" style="padding: 0.4rem 1rem; border-radius: 8px; border: 1px solid var(--surface-border); background: transparent; color: var(--text-muted); cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.8rem; transition: all 0.2s ease;">
+                Entrenadores
+            </button>
+            <button class="filter-btn" onclick="filtrarPorRol('Staff')" data-filter="Staff" style="padding: 0.4rem 1rem; border-radius: 8px; border: 1px solid var(--surface-border); background: transparent; color: var(--text-muted); cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.8rem; transition: all 0.2s ease;">
+                Staff
+            </button>
+            <button class="filter-btn" onclick="filtrarPorRol('Dirigente de Club')" data-filter="Dirigente de Club" style="padding: 0.4rem 1rem; border-radius: 8px; border: 1px solid var(--surface-border); background: transparent; color: var(--text-muted); cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.8rem; transition: all 0.2s ease;">
+                Dirigentes
+            </button>
+        </div>
+
+        <!-- Tabla de inscritos -->
+        <div class="table-responsive">
+            <table class="data-table" id="tablaInscritos">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nombre Completo</th>
+                        <th>Rol</th>
+                        <th>Edad</th>
+                        <th>Deporte</th>
+                        <th>Disciplina</th>
+                        <th>Medidas</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaBody">
+                    <!-- Se llena dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Datos de todos los inscritos agrupados por club (inyectados desde el backend)
+const inscritosPorClub = {{ inscritos_json|safe }};
+
+let filtroRolActual = 'todos';
+
+function seleccionarClub(clubNombre) {
+    // Resaltar la tarjeta seleccionada
+    document.querySelectorAll('.club-card').forEach(card => {
+        if (card.dataset.club === clubNombre) {
+            card.style.borderColor = 'var(--primary)';
+            card.style.boxShadow = '0 0 25px rgba(0, 242, 254, 0.2)';
+            card.style.background = 'rgba(0, 242, 254, 0.08)';
+        } else {
+            card.style.borderColor = 'var(--surface-border)';
+            card.style.boxShadow = 'none';
+            card.style.background = 'rgba(255, 255, 255, 0.05)';
+        }
+    });
+
+    // Mostrar el panel de detalle
+    const detailPanel = document.getElementById('clubDetail');
+    detailPanel.style.display = 'block';
+    detailPanel.style.animation = 'none';
+    // Forzar reflow para reiniciar la animación
+    void detailPanel.offsetWidth;
+    detailPanel.style.animation = 'slideUp 0.4s ease forwards';
+
+    // Actualizar título
+    const inscritos = inscritosPorClub[clubNombre] || [];
+    document.getElementById('clubNombre').textContent = clubNombre;
+    document.getElementById('clubSubtitle').textContent = inscritos.length + ' participantes inscritos';
+
+    // Reset filtro
+    filtroRolActual = 'todos';
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === 'todos') {
+            btn.style.borderColor = 'var(--primary)';
+            btn.style.background = 'rgba(0, 242, 254, 0.15)';
+            btn.style.color = 'var(--primary)';
+        } else {
+            btn.style.borderColor = 'var(--surface-border)';
+            btn.style.background = 'transparent';
+            btn.style.color = 'var(--text-muted)';
+        }
+    });
+
+    renderTabla(inscritos, 'todos');
+
+    // Scroll suave al detalle
+    setTimeout(() => {
+        detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+}
+
+function renderTabla(inscritos, filtroRol) {
+    const tbody = document.getElementById('tablaBody');
+    tbody.innerHTML = '';
+
+    const filtrados = filtroRol === 'todos' 
+        ? inscritos 
+        : inscritos.filter(p => p.rol === filtroRol);
+
+    if (filtrados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No hay inscritos con este filtro.</td></tr>';
+        return;
+    }
+
+    filtrados.forEach((p, i) => {
+        const badgeClass = getBadgeClass(p.rol);
+        const medidas = (p.rol === 'Deportista' || p.rol === 'Acompañante') && p.peso && p.estatura
+            ? `${p.peso}kg / ${p.estatura}m`
+            : 'N/A';
+
+        const tr = document.createElement('tr');
+        tr.dataset.rol = p.rol;
+        tr.innerHTML = `
+            <td style="color: var(--text-muted); font-size: 0.85rem;">${i + 1}</td>
+            <td><strong>${p.nombre}</strong></td>
+            <td><span class="badge ${badgeClass}">${p.rol}</span></td>
+            <td>${p.edad}</td>
+            <td>${p.deporte}</td>
+            <td>${p.disciplina}</td>
+            <td>${medidas}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    // Actualizar subtítulo con conteo filtrado
+    document.getElementById('clubSubtitle').textContent = 
+        filtrados.length + (filtroRol === 'todos' ? ' participantes inscritos' : ` ${filtroRol.toLowerCase()}(s)`);
+}
+
+function getBadgeClass(rol) {
+    switch(rol) {
+        case 'Deportista': return 'badge-deportista';
+        case 'Acompañante': return 'badge-acompanante';
+        case 'Entrenador': return 'badge-entrenador';
+        case 'Staff': return 'badge-staff';
+        case 'Dirigente de Club': return 'badge-dirigente';
+        default: return '';
+    }
+}
+
+function filtrarPorRol(rol) {
+    filtroRolActual = rol;
+
+    // Actualizar estilo de botones
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === rol) {
+            btn.style.borderColor = 'var(--primary)';
+            btn.style.background = 'rgba(0, 242, 254, 0.15)';
+            btn.style.color = 'var(--primary)';
+        } else {
+            btn.style.borderColor = 'var(--surface-border)';
+            btn.style.background = 'transparent';
+            btn.style.color = 'var(--text-muted)';
+        }
+    });
+
+    // Obtener club activo
+    const clubNombre = document.getElementById('clubNombre').textContent;
+    const inscritos = inscritosPorClub[clubNombre] || [];
+    renderTabla(inscritos, rol);
+}
+
+function cerrarDetalle() {
+    document.getElementById('clubDetail').style.display = 'none';
+    // Deseleccionar todas las tarjetas
+    document.querySelectorAll('.club-card').forEach(card => {
+        card.style.borderColor = 'var(--surface-border)';
+        card.style.boxShadow = 'none';
+        card.style.background = 'rgba(255, 255, 255, 0.05)';
+    });
+}
+
+// Hover effects para las tarjetas
+document.querySelectorAll('.club-card').forEach(card => {
+    card.addEventListener('mouseenter', function() {
+        if (this.style.borderColor !== 'var(--primary)') {
+            this.style.transform = 'translateY(-4px)';
+            this.style.boxShadow = '0 8px 25px rgba(0,242,254,0.12)';
+            this.querySelector('.card-glow').style.opacity = '1';
+        }
+    });
+    card.addEventListener('mouseleave', function() {
+        if (this.style.borderColor !== 'var(--primary)') {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = 'none';
+            this.querySelector('.card-glow').style.opacity = '0';
+        }
+    });
+});
+</script>
+{% endblock %}

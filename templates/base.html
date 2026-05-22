@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscripciones - Evento Deportivo Sabaneta</title>
+    <!-- Modern Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="background-animation"></div>
+    
+    <nav class="top-nav">
+        <div class="nav-brand">🏆 Sabaneta 2026</div>
+        <div class="nav-links">
+            {% if current_rol == 'admin' %}
+                {# Admin: acceso total #}
+                <a href="{{ url_for('index') }}" class="nav-item">📝 Registro</a>
+                <a href="{{ url_for('estadisticas') }}" class="nav-item">📊 Estadísticas</a>
+                <a href="{{ url_for('clubes') }}" class="nav-item">🏠 Clubes</a>
+                <a href="{{ url_for('deportes') }}" class="nav-item">⚽ Deportes</a>
+                <a href="{{ url_for('listado') }}" class="nav-item">🪪 Acreditaciones</a>
+                <a href="{{ url_for('escaner') }}" class="nav-item">📸 Escáner Entrada</a>
+                <a href="{{ url_for('actividades') }}" class="nav-item">📅 Actividades</a>
+                <a href="{{ url_for('planeador') }}" class="nav-item">🥋 Planeador</a>
+            {% elif current_rol == 'club' %}
+                {# Club: solo registro #}
+                <a href="{{ url_for('index') }}" class="nav-item">📝 Registro</a>
+                <a href="{{ url_for('listado') }}" class="nav-item">🪪 Mis Inscritos</a>
+            {% elif current_rol == 'entrada' %}
+                {# Entrada: solo escáner y asistencia #}
+                <a href="{{ url_for('escaner') }}" class="nav-item">📸 Escáner Entrada</a>
+            {% endif %}
+
+            {# Indicador de usuario y cerrar sesión #}
+            {% if is_logged_in %}
+                <span class="nav-item" style="opacity: 0.5; cursor: default; border: none;">
+                    👤 {{ current_user }}
+                    <span style="font-size: 0.7rem; background: rgba(0,242,254,0.15); color: var(--primary); padding: 2px 8px; border-radius: 6px; margin-left: 4px;">{{ current_rol }}</span>
+                </span>
+                <a href="{{ url_for('logout') }}" class="nav-item" style="color: #f87171;">🔓 Salir</a>
+            {% endif %}
+        </div>
+    </nav>
+    <main class="container">
+        {# Mostrar mensajes flash #}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div style="padding: 10px 18px; margin-bottom: 1rem; border-radius: 10px; font-size: 0.88rem; font-weight: 500; animation: slideUp 0.3s ease;
+                        {% if category == 'error' %}
+                            background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: #f87171;
+                        {% elif category == 'success' %}
+                            background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); color: #4ade80;
+                        {% else %}
+                            background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: #00f2fe;
+                        {% endif %}
+                    ">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

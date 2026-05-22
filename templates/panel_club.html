@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 600px; margin: 2rem auto; text-align: center; padding: 3rem 2rem;">
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div style="font-size: 3.5rem; margin-bottom: 1rem;">🏠</div>
+    <h1 style="color: var(--primary); margin-bottom: 0.5rem; font-size: 2rem;">Bienvenido</h1>
+    
+    {% if not verificado %}
+    <p style="color: var(--text-muted); margin-bottom: 2rem; font-size: 1.1rem;">Por seguridad, confirma el nombre de tu club para desbloquear tus opciones.</p>
+    
+    <form method="POST" action="{{ url_for('panel_club') }}" style="display: flex; flex-direction: column; gap: 1.5rem; align-items: center;">
+        <div class="input-group" style="width: 100%; max-width: 400px; text-align: left;">
+            <input type="text" id="club_verificacion" name="club_verificacion" required placeholder=" " autocomplete="off" style="font-size: 1.1rem;">
+            <label for="club_verificacion">Escribe el Nombre de tu Club</label>
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; max-width: 400px; font-size: 1.1rem; padding: 1rem;">Verificar Identidad 🔒</button>
+    </form>
+    {% else %}
+    <p style="color: var(--success); margin-bottom: 2.5rem; font-size: 1.1rem;">✅ Identidad verificada. ¿Qué deseas hacer el día de hoy?</p>
+    
+    <div style="display: flex; flex-direction: column; gap: 1.2rem;">
+        <a href="{{ url_for('index') }}" style="background: linear-gradient(135deg, var(--primary), var(--accent)); color: #0a0e1a; font-weight: 700; padding: 1.2rem; border-radius: 16px; text-decoration: none; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.2s ease, box-shadow 0.2s ease; box-shadow: 0 4px 20px rgba(0, 242, 254, 0.2);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 25px rgba(0, 242, 254, 0.3)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(0, 242, 254, 0.2)';">
+            <span style="font-size: 1.5rem;">📝</span> Registrar Nuevo Participante
+        </a>
+        
+        <a href="{{ url_for('listado') }}" style="background: rgba(15, 23, 42, 0.8); border: 2px solid var(--border); color: var(--text); font-weight: 600; padding: 1.2rem; border-radius: 16px; text-decoration: none; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.2s ease, background 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.background='rgba(30, 41, 59, 0.9)';" onmouseout="this.style.transform='translateY(0)'; this.style.background='rgba(15, 23, 42, 0.8)';">
+            <span style="font-size: 1.5rem;">🪪</span> Ver Listado de Inscritos
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel success-container text-center">
+    <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+    </div>
+    <h1>¡Inscripción Exitosa!</h1>
+    <p>Los datos han sido guardados correctamente en el sistema y están listos para la fase de acreditación.</p>
+    
+    <div class="actions mt-4">
+        <a href="{{ url_for('index') }}" class="btn-secondary">Registrar otro Participante</a>
+        <a href="{{ url_for('listado', club=session.get('last_club')) }}" class="btn-outline">Ver Listado del Club</a>
+    </div>
+</div>
+{% endblock %}

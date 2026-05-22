@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-panel form-container">
+    <header class="form-header">
+        <h1>Registro Oficial</h1>
+        <p>Torneo Interclubes Sabaneta</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form action="/" method="POST" id="registrationForm">
+        <fieldset>
+            <legend>Datos del Club</legend>
+            <div class="input-group">
+                {% if current_rol == 'club' %}
+                    <input type="text" id="club" name="club" required placeholder=" " value="{{ current_user }}" readonly style="opacity: 0.8; cursor: not-allowed; background: rgba(0,0,0,0.2);">
+                {% else %}
+                    <input type="text" id="club" name="club" required placeholder=" " value="{{ last_club }}" list="clubes_list" autocomplete="off">
+                {% endif %}
+                <datalist id="clubes_list">
+                    {% for c in clubes_existentes %}
+                    <option value="{{ c }}">
+                    {% endfor %}
+                </datalist>
+                <label for="club">Nombre del Club (Sabaneta)</label>
+            </div>
+            <div class="input-group">
+                <input type="text" id="deporte_club" name="deporte_club" required placeholder=" " value="{{ last_deporte_club }}" list="deportes_list" autocomplete="off">
+                <datalist id="deportes_list">
+                    {% for d in deportes_existentes %}
+                    <option value="{{ d }}">
+                    {% endfor %}
+                </datalist>
+                <label for="deporte_club">Deporte Principal</label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Datos del Participante</legend>
+            <div class="input-group">
+                <input type="text" id="nombre" name="nombre" required placeholder=" ">
+                <label for="nombre">Nombre Completo</label>
+            </div>
+            <div class="input-group">
+                <select id="rol" name="rol" required>
+                    <option value="" disabled selected></option>
+                    <option value="Deportista">Deportista</option>
+                    <option value="Acompañante">Acompañante</option>
+                    <option value="Staff">Staff</option>
+                    <option value="Entrenador">Entrenador</option>
+                    <option value="Dirigente de Club">Dirigente de Club</option>
+                </select>
+                <label for="rol">Rol en el Evento</label>
+            </div>
+            <div class="input-group">
+                <input type="number" id="edad" name="edad" required placeholder=" " min="4" max="99">
+                <label for="edad">Edad</label>
+                <span class="category-hint" id="categoryHint"></span>
+            </div>
+            <div class="input-group">
+                <input type="text" id="deporte_especifico" name="deporte_especifico" required placeholder=" " value="{{ last_deporte_especifico }}">
+                <label for="deporte_especifico">Disciplina Específica a Participar</label>
+            </div>
+        </fieldset>
+
+        <fieldset id="datosFisicos" class="hidden">
+            <legend>Datos Físicos (Deportistas y Acompañantes)</legend>
+            <div class="row">
+                <div class="col input-group">
+                    <input type="number" id="peso" name="peso" placeholder=" " step="0.1">
+                    <label for="peso">Peso (kg)</label>
+                </div>
+                <div class="col input-group">
+                    <input type="number" id="estatura" name="estatura" placeholder=" " step="0.01">
+                    <label for="estatura">Estatura (m)</label>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="legal-section">
+            <legend>Consentimiento Legal</legend>
+            <div class="checkbox-group">
+                <input type="checkbox" id="consentimiento" name="consentimiento" required>
+                <label for="consentimiento">
+                    <strong>Consentimiento Informado:</strong> He leído y acepto los términos de salud y la exoneración de responsabilidad del evento. Declaro que la información proporcionada es veraz y asumo los riesgos inherentes a la práctica deportiva.
+                </label>
+            </div>
+        </fieldset>
+
+        <button type="submit" class="btn-primary">
+            <span>Procesar Inscripción</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+    </form>
+</div>
+{% endblock %}
