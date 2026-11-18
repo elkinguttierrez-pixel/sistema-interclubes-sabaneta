@@ -6,14 +6,44 @@ from functools import wraps
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file, session, jsonify, Response
 from werkzeug.security import check_password_hash, generate_password_hash
-from db import get_db, init_db
+from db import get_db, init_db, close_db
 
 app = Flask(__name__)
-# Clave secreta necesaria para usar mensajes 'flash'
-app.secret_key = "super_secret_key_sabaneta"
+# Clave secreta configurable por entorno con valor por defecto seguro para desarrollo
+app.secret_key = os.environ.get("SECRET_KEY", "super_secret_key_sabaneta")
+
+# Cierre automático de conexiones al finalizar cada solicitud HTTP
+app.teardown_appcontext(close_db)
 
 # Inicializar la base de datos al arrancar
 init_db()
+
+
+# ============================================================
+# FUNCIONES AUXILIARES
+# ============================================================
+
+def generar_credenciales_club(conn, club, deporte_club):
+    """Genera de forma optimizada un username único y contraseña estandarizada para un club."""
+    base_username = club.replace(" ", "").lower()
+    
+    # 1 sola consulta para verificar colisiones en lugar de bucles repetitivos
+    rows = conn.execute(
+        "SELECT username FROM usuarios WHERE username = ? OR username LIKE ?",
+        (base_username, f"{base_username}%")
+    ).fetchall()
+    existing = {r['username'] for r in rows}
+    
+    if base_username not in existing:
+        club_username = base_username
+    else:
+        counter = 1
+        while f"{base_username}{counter}" in existing:
+            counter += 1
+        club_username = f"{base_username}{counter}"
+        
+    club_password = f"{club.replace(' ', '')}{deporte_club.replace(' ', '')}{datetime.now().year}".lower()
+    return club_username, club_password
 
 
 # ============================================================
@@ -66,11 +96,12 @@ def inject_user():
 def login():
     """Pantalla de inicio de sesión."""
     if 'user_id' in session:
-        if session.get('user_rol') == 'admin':
+        rol = session.get('user_rol')
+        if rol == 'admin':
             return redirect(url_for('estadisticas'))
-        elif session.get('user_rol') == 'entrada':
+        elif rol == 'entrada':
             return redirect(url_for('escaner'))
-        elif session.get('user_rol') == 'club':
+        elif rol == 'club':
             return redirect(url_for('panel_club'))
         return redirect(url_for('index'))
 
@@ -82,7 +113,6 @@ def login():
         user = conn.execute(
             "SELECT * FROM usuarios WHERE username = ?", (username,)
         ).fetchone()
-        conn.close()
 
         if user and check_password_hash(user['password'], password):
             session['user_id'] = user['id']
@@ -126,26 +156,16 @@ def registrar_club():
         user_exists = conn.execute("SELECT 1 FROM usuarios WHERE rol = 'club' AND LOWER(nombre) = ?", (club.lower(),)).fetchone()
         
         if user_exists:
-            conn.close()
             flash("Ese club ya se encuentra registrado. Por favor, inicia sesión.", "error")
             return redirect(url_for('login'))
             
-        base_username = club.replace(" ", "").lower()
-        club_username = base_username
-        counter = 1
-        while conn.execute("SELECT 1 FROM usuarios WHERE username = ?", (club_username,)).fetchone():
-            club_username = f"{base_username}{counter}"
-            counter += 1
-        
-        # Generar clave: nombre + deporte + año actual (todo junto y en minúsculas)
-        club_password = f"{club.replace(' ', '')}{deporte_club.replace(' ', '')}{datetime.now().year}".lower()
+        club_username, club_password = generar_credenciales_club(conn, club, deporte_club)
         
         conn.execute("""
             INSERT INTO usuarios (username, password, rol, nombre) 
             VALUES (?, ?, 'club', ?)
         """, (club_username, generate_password_hash(club_password), club))
         conn.commit()
-        conn.close()
         
         # Mensaje con HTML permitido usando el filtro safe en la plantilla
         flash(f"✅ ¡Club registrado con éxito!<br><br>Anota tus credenciales para iniciar sesión:<br>Usuario: <strong>{club_username}</strong><br>Contraseña: <strong>{club_password}</strong>", "success")
@@ -220,25 +240,17 @@ def index():
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (club, deporte_club, nombre, rol, edad, 
                   deporte_especifico, peso, estatura, "Sí", registrado_por))
-            # Verificar si ya existe un usuario para este club
-            user_exists = conn.execute("SELECT 1 FROM usuarios WHERE rol = 'club' AND nombre = ?", (club,)).fetchone()
+            # Verificar si ya existe un usuario para este club (case-insensitive)
+            user_exists = conn.execute("SELECT 1 FROM usuarios WHERE rol = 'club' AND LOWER(nombre) = ?", (club.lower(),)).fetchone()
             if not user_exists:
-                base_username = club.replace(" ", "").lower()
-                club_username = base_username
-                counter = 1
-                while conn.execute("SELECT 1 FROM usuarios WHERE username = ?", (club_username,)).fetchone():
-                    club_username = f"{base_username}{counter}"
-                    counter += 1
-                
-                club_password = f"{club.replace(' ', '')}{deporte_club.replace(' ', '')}{datetime.now().year}"
+                club_username, club_password = generar_credenciales_club(conn, club, deporte_club)
                 conn.execute("""
                     INSERT INTO usuarios (username, password, rol, nombre) 
                     VALUES (?, ?, 'club', ?)
                 """, (club_username, generate_password_hash(club_password), club))
-                flash(f"🔑 ¡Nuevo acceso de club generado! Usuario: {club_username} | Contraseña: {club_password}", "success")
+                flash(f"🔑 ¡Nuevo acceso de club generado! Usuario: <strong>{club_username}</strong> | Contraseña: <strong>{club_password}</strong>", "success")
                 
             conn.commit()
-            conn.close()
             
             # Guardar en sesión para autocompletar el próximo registro
             session['last_club'] = club
@@ -260,7 +272,6 @@ def index():
     conn = get_db()
     clubes_rows = conn.execute("SELECT DISTINCT club FROM inscripciones WHERE club != '' ORDER BY club").fetchall()
     deportes_rows = conn.execute("SELECT DISTINCT deporte_club FROM inscripciones WHERE deporte_club != '' ORDER BY deporte_club").fetchall()
-    conn.close()
     
     clubes_existentes = [row['club'] for row in clubes_rows]
     deportes_existentes = [row['deporte_club'] for row in deportes_rows]
@@ -280,26 +291,34 @@ def success():
 @app.route("/estadisticas")
 @roles_allowed('admin')
 def estadisticas():
-    """Página dedicada a las estadísticas del evento"""
+    """Página dedicada a las estadísticas del evento agrupadas eficientemente por SQL."""
     conn = get_db()
-    rows = conn.execute("SELECT * FROM inscripciones").fetchall()
-    conn.close()
+    total_inscritos = conn.execute("SELECT COUNT(*) FROM inscripciones").fetchone()[0]
     
-    total_inscritos = len(rows)
-    deportes_count = {}
-    clubes_count = {}
-    roles_count = {}
+    # Agrupaciones directamente en SQLite para máxima velocidad y bajo consumo de memoria
+    deportes_rows = conn.execute("""
+        SELECT UPPER(TRIM(COALESCE(NULLIF(deporte_club, ''), 'No Especificado'))) as dep, COUNT(*) as cant
+        FROM inscripciones
+        GROUP BY dep
+        ORDER BY cant DESC, dep ASC
+    """).fetchall()
+    deportes_count = {row['dep']: row['cant'] for row in deportes_rows}
     
-    for row in rows:
-        deporte = (row['deporte_club'] or 'No Especificado').strip().upper()
-        club = (row['club'] or 'No Especificado').strip().upper()
-        rol = (row['rol'] or 'No Especificado').strip()
-        if deporte:
-            deportes_count[deporte] = deportes_count.get(deporte, 0) + 1
-        if club:
-            clubes_count[club] = clubes_count.get(club, 0) + 1
-        if rol:
-            roles_count[rol] = roles_count.get(rol, 0) + 1
+    clubes_rows = conn.execute("""
+        SELECT UPPER(TRIM(COALESCE(NULLIF(club, ''), 'No Especificado'))) as cl, COUNT(*) as cant
+        FROM inscripciones
+        GROUP BY cl
+        ORDER BY cant DESC, cl ASC
+    """).fetchall()
+    clubes_count = {row['cl']: row['cant'] for row in clubes_rows}
+    
+    roles_rows = conn.execute("""
+        SELECT TRIM(COALESCE(NULLIF(rol, ''), 'No Especificado')) as r, COUNT(*) as cant
+        FROM inscripciones
+        GROUP BY r
+        ORDER BY cant DESC, r ASC
+    """).fetchall()
+    roles_count = {row['r']: row['cant'] for row in roles_rows}
     
     return render_template("estadisticas.html", 
                            total_inscritos=total_inscritos,
@@ -320,14 +339,18 @@ def listado():
     
     if filtro_club:
         rows = conn.execute("""
-            SELECT * FROM inscripciones 
+            SELECT id, club, deporte_club, nombre_completo, rol, edad, 
+                   disciplina_especifica, peso_kg, estatura_m, consentimiento, impreso
+            FROM inscripciones 
             WHERE club = ?
             ORDER BY LOWER(deporte_club), LOWER(disciplina_especifica), 
                      CAST(CASE WHEN peso_kg = '' THEN '0' ELSE peso_kg END AS REAL)
         """, (filtro_club,)).fetchall()
     else:
         rows = conn.execute("""
-            SELECT * FROM inscripciones 
+            SELECT id, club, deporte_club, nombre_completo, rol, edad, 
+                   disciplina_especifica, peso_kg, estatura_m, consentimiento, impreso
+            FROM inscripciones 
             ORDER BY LOWER(deporte_club), LOWER(disciplina_especifica), 
                      CAST(CASE WHEN peso_kg = '' THEN '0' ELSE peso_kg END AS REAL)
         """).fetchall()
@@ -350,7 +373,6 @@ def listado():
         }
         inscripciones.append(registro)
     
-    conn.close()
     total_inscritos = len(inscripciones)
 
     return render_template("listado.html", inscripciones=inscripciones, total_inscritos=total_inscritos)
@@ -360,8 +382,12 @@ def listado():
 def descargar():
     """Genera y descarga un archivo CSV desde la base de datos"""
     conn = get_db()
-    rows = conn.execute("SELECT * FROM inscripciones ORDER BY club, deporte_club").fetchall()
-    conn.close()
+    rows = conn.execute("""
+        SELECT club, deporte_club, nombre_completo, rol, edad, 
+               disciplina_especifica, peso_kg, estatura_m, consentimiento, impreso 
+        FROM inscripciones 
+        ORDER BY club, deporte_club
+    """).fetchall()
     
     if not rows:
         flash("Todavía no hay datos para descargar.", "error")
@@ -396,10 +422,11 @@ def clubes():
     """Página que muestra los clubes y al seleccionar uno muestra sus inscritos."""
     conn = get_db()
     rows = conn.execute("""
-        SELECT * FROM inscripciones 
+        SELECT club, deporte_club, nombre_completo, rol, edad, 
+               disciplina_especifica, peso_kg, estatura_m 
+        FROM inscripciones 
         ORDER BY club, deporte_club, nombre_completo
     """).fetchall()
-    conn.close()
 
     # Agrupar datos por club
     clubes_dict = {}  # { club_name: { info + lista inscritos } }
@@ -455,11 +482,11 @@ def deportes():
     """Página que muestra deportes, disciplinas y número de deportistas inscritos."""
     conn = get_db()
     rows = conn.execute("""
-        SELECT * FROM inscripciones 
+        SELECT deporte_club, disciplina_especifica, nombre_completo, edad, club, peso_kg, estatura_m 
+        FROM inscripciones 
         WHERE rol = 'Deportista' AND deporte_club != 'Staff General'
         ORDER BY deporte_club, disciplina_especifica, nombre_completo
     """).fetchall()
-    conn.close()
 
     # Estructura: { deporte: { total, disciplinas: { disc: { total, inscritos: [...] } } } }
     deportes_dict = {}
@@ -541,8 +568,7 @@ def planeador():
 def escaner():
     """Pantalla para que el facilitador lea el QR con la cámara"""
     conn = get_db()
-    rows = conn.execute("SELECT * FROM actividades").fetchall()
-    conn.close()
+    rows = conn.execute("SELECT nombre, fecha, hora, lugar, responsable FROM actividades").fetchall()
     
     actividades_existentes = []
     for row in rows:
@@ -577,7 +603,6 @@ def actividades():
                 VALUES (?, ?, ?, ?, ?)
             """, (nombre, fecha, hora, lugar, responsable))
             conn.commit()
-            conn.close()
             flash("¡Actividad creada exitosamente!", "success")
         except Exception as e:
             flash(f"Error al guardar actividad: {str(e)}", "error")
@@ -585,8 +610,7 @@ def actividades():
 
     # Leer actividades existentes
     conn = get_db()
-    rows = conn.execute("SELECT * FROM actividades").fetchall()
-    conn.close()
+    rows = conn.execute("SELECT nombre, fecha, hora, lugar, responsable FROM actividades").fetchall()
     
     lista_actividades = []
     for row in rows:
@@ -604,15 +628,14 @@ def actividades():
 @roles_allowed('admin', 'entrada')
 def api_asistencia():
     """Recibe los datos del QR y los guarda en la base de datos"""
-    data = request.json
-    actividad = data.get("actividad", "General")
+    data = request.get_json(silent=True) or {}
+    actividad = data.get("actividad", "General").strip() or "General"
     qr_text = data.get("qr_text", "")
     
     # Intentar extraer datos del texto del QR
     nombre, club, rol, prueba = "Desconocido", "Desconocido", "Desconocido", "Desconocido"
     try:
-        # El QR tiene formato: Nombre: X\nClub: Y\nRol: Z\nPrueba: W
-        lines = qr_text.split('\n')
+        lines = qr_text.splitlines()
         for line in lines:
             if line.startswith("Nombre:"): nombre = line.split(":", 1)[1].strip()
             elif line.startswith("Club:"): club = line.split(":", 1)[1].strip()
@@ -621,29 +644,33 @@ def api_asistencia():
     except Exception:
         pass
         
-    fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now = datetime.now()
+    fecha_hora = now.strftime("%Y-%m-%d %H:%M:%S")
+    start_of_day = now.strftime("%Y-%m-%d 00:00:00")
+    end_of_day = now.strftime("%Y-%m-%d 23:59:59")
     
     # Guardar en la base de datos
     try:
         conn = get_db()
         
-        # Verificar doble ingreso
-        today_date = datetime.now().strftime("%Y-%m-%d")
+        # Verificar doble ingreso hoy usando rango indexado (idx_asistencia_check)
         already_exists = conn.execute("""
             SELECT 1 FROM asistencia 
-            WHERE nombre = ? AND actividad = ? AND date(fecha_hora) = ?
-        """, (nombre, actividad, today_date)).fetchone()
+            WHERE actividad = ? AND nombre = ? AND fecha_hora >= ? AND fecha_hora <= ?
+        """, (actividad, nombre, start_of_day, end_of_day)).fetchone()
         
         if already_exists:
-            conn.close()
-            return jsonify({"status": "already_scanned", "message": "Este deportista ya fue registrado hoy para esta actividad.", "nombre": nombre})
+            return jsonify({
+                "status": "already_scanned", 
+                "message": "Este participante ya fue registrado hoy para esta actividad.", 
+                "nombre": nombre
+            })
             
         conn.execute("""
             INSERT INTO asistencia (actividad, fecha_hora, nombre, club, rol, prueba)
             VALUES (?, ?, ?, ?, ?, ?)
         """, (actividad, fecha_hora, nombre, club, rol, prueba))
         conn.commit()
-        conn.close()
         return jsonify({"status": "success", "nombre": nombre, "club": club, "hora": fecha_hora})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -653,8 +680,11 @@ def api_asistencia():
 def descargar_asistencia():
     """Genera y descarga el reporte de asistencia como CSV"""
     conn = get_db()
-    rows = conn.execute("SELECT * FROM asistencia ORDER BY fecha_hora").fetchall()
-    conn.close()
+    rows = conn.execute("""
+        SELECT actividad, fecha_hora, nombre, club, rol, prueba 
+        FROM asistencia 
+        ORDER BY fecha_hora
+    """).fetchall()
     
     if not rows:
         flash("Todavía no hay asistencias registradas.", "error")
@@ -681,25 +711,30 @@ def descargar_asistencia():
 @roles_allowed('admin')
 def marcar_impresa():
     """Marca a un participante indicando que su escarapela ya fue impresa."""
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    p_id = data.get("id")
     nombre = data.get("nombre")
     club = data.get("club")
     
-    if not nombre or not club:
+    if not p_id and (not nombre or not club):
         return jsonify({"status": "error", "message": "Datos incompletos"}), 400
     
     try:
         conn = get_db()
-        conn.execute("""
-            UPDATE inscripciones 
-            SET impreso = 'Sí' 
-            WHERE nombre_completo = ? AND club = ?
-        """, (nombre, club))
+        if p_id:
+            conn.execute("UPDATE inscripciones SET impreso = 'Sí' WHERE id = ?", (p_id,))
+        else:
+            conn.execute("""
+                UPDATE inscripciones 
+                SET impreso = 'Sí' 
+                WHERE nombre_completo = ? AND club = ?
+            """, (nombre, club))
         conn.commit()
-        conn.close()
         return jsonify({"status": "success"})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    debug_mode = os.environ.get("FLASK_DEBUG", "True").lower() in ("true", "1", "yes")
+    app.run(debug=debug_mode, host="0.0.0.0", port=port)

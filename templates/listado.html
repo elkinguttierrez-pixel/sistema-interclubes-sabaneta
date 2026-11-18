@@ -46,7 +46,7 @@
                         {% endif %}
                     </td>
                     <td>
-                        <a href="{{ url_for('escarapela', nombre=p['Nombre Completo'], club=p['Club'], rol=p['Rol'], prueba=p['Disciplina Específica']) }}" target="_blank" onclick="marcarImpresa('{{ p['Nombre Completo'] }}', '{{ p['Club'] }}', this)" class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem; border-radius: 8px; {% if p.get('Impreso') == 'Sí' %}background-color: var(--success); color: #fff; border-color: var(--success);{% endif %}">
+                        <a href="{{ url_for('escarapela', nombre=p['Nombre Completo'], club=p['Club'], rol=p['Rol'], prueba=p['Disciplina Específica']) }}" target="_blank" onclick="marcarImpresa({{ p['id'] }}, '{{ p['Nombre Completo'] }}', '{{ p['Club'] }}', this)" class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem; border-radius: 8px; {% if p.get('Impreso') == 'Sí' %}background-color: var(--success); color: #fff; border-color: var(--success);{% endif %}">
                             {% if p.get('Impreso') == 'Sí' %}
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                                 Ya Impresa
@@ -97,13 +97,13 @@ function filtrarTabla() {
     });
 }
 
-function marcarImpresa(nombre, club, btnElement) {
+function marcarImpresa(id, nombre, club, btnElement) {
     if(btnElement.textContent.includes('Ya Impresa')) return;
 
     fetch('/api/marcar_impresa', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre: nombre, club: club })
+        body: JSON.stringify({ id: id, nombre: nombre, club: club })
     }).then(res => res.json()).then(data => {
         if(data.status === 'success') {
             btnElement.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Ya Impresa';

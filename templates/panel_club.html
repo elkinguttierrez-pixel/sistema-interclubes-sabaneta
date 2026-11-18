@@ -2,17 +2,6 @@
 
 {% block content %}
 <div class="glass-panel" style="max-width: 600px; margin: 2rem auto; text-align: center; padding: 3rem 2rem;">
-    
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div class="flash-messages">
-        {% for category, message in messages %}
-          <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
-        </div>
-      {% endif %}
-    {% endwith %}
-
     <div style="font-size: 3.5rem; margin-bottom: 1rem;">🏠</div>
     <h1 style="color: var(--primary); margin-bottom: 0.5rem; font-size: 2rem;">Bienvenido</h1>
     

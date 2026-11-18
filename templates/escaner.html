@@ -7,16 +7,6 @@
         <p>Control de Asistencia con Código QR</p>
     </header>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div class="flash-messages">
-        {% for category, message in messages %}
-          <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
-        </div>
-      {% endif %}
-    {% endwith %}
-
     <div class="input-group" style="margin-bottom: 2rem; display: flex; gap: 1rem; align-items: stretch;">
         <div style="flex: 1; position: relative;">
             <select id="actividad_actual" name="actividad_actual" required>

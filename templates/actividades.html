@@ -7,16 +7,6 @@
         <p>Crea las actividades, competencias o charlas del evento</p>
     </header>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div class="flash-messages">
-        {% for category, message in messages %}
-          <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
-        </div>
-      {% endif %}
-    {% endwith %}
-
     <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
         <!-- Formulario de creación -->
         <div style="flex: 1; min-width: 300px;">

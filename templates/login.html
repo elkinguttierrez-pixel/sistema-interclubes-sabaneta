@@ -238,7 +238,7 @@
 
             <div class="qr-container" style="text-align: center; margin-top: 1.5rem; padding: 1rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px;">
                 <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.8rem; font-weight: 600;">📱 Escanea para acceder desde tu celular</p>
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=http://192.168.40.229:5000" alt="Código QR Servidor" style="border-radius: 8px; padding: 6px; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ request.host_url }}" alt="Código QR Servidor" style="border-radius: 8px; padding: 6px; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
             </div>
         </div>
     </div>
